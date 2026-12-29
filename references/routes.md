@@ -11,7 +11,9 @@ node scripts/gen_video.mjs --model seedance-2.6 --image start.png --prompt "..."
 Without `--yes` it prints the price on every route and stops. A submitted job is saved as `<out>.request.json`;
 running the same command again resumes it and never pays twice.
 
-## 1. fal (the default)
+Pick the route the member already uses; if none, the cheapest for the job. Every route runs the same check.
+
+## 1. fal
 - **CLI first:** install genmedia, then connect it once.
   - Windows (PowerShell): `irm https://genmedia.sh/install.ps1 | iex`
   - macOS / Linux: `curl https://genmedia.sh/install -fsS | bash`
@@ -27,7 +29,8 @@ running the same command again resumes it and never pays twice.
 - Happy Wan reference-to-video on Pika takes `reference_audio_urls` like fal, at the same price ($0.10 a second at
   720p, charged as quoted). Tested 29.12.2026 with the same face, track and prompt as fal: 259 s to render (fal 239 s),
   clean picture, no added music, but it mouthed two extra words ("ככה, מפית") before the line and squeezed the line
-  into the rest. fal said the line as recorded. Keep fal as the default for lip-sync.
+  into the rest. fal said the line as recorded. Pika is fine when it is the member's route or the cheapest: always run `check.py`,
+  and trim extra words with `restore.py`.
 
 ## 3. Higgsfield (pays with Higgsfield credits)
 - `npm i -g @higgsfield/cli`, then `higgsfield auth login` (opens the browser) and pick a workspace:

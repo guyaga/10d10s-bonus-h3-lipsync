@@ -11,7 +11,7 @@ cheap 480p draft, checks every word and frame, renders the final, and can swap a
 
 ## What you need
 - **Claude Code**, **ffmpeg**, **Node.js 18+**, **Python 3.10+** (`pip install numpy` for word fixes).
-- **A fal account** (recommended): install the genmedia CLI and connect it once, or set `FAL_KEY`.
+- **One video provider account**, the one you already use: fal, Pika or Higgsfield. For fal, install the genmedia CLI and connect it once, or set `FAL_KEY`.
   - Windows (PowerShell): `irm https://genmedia.sh/install.ps1 | iex`, then `genmedia setup`
   - macOS / Linux: `curl https://genmedia.sh/install -fsS | bash`, then `genmedia setup`
   - Key and credit: https://fal.ai/dashboard/keys

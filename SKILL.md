@@ -1,6 +1,6 @@
 ---
 name: h3-lipsync
-description: "Lip-Sync with Happy Wan: make a face talk in your own recorded voice, Hebrew first (English and other languages too). Record or upload a voice, build one voice track from second zero, give a face (your photo or a generated one), get a price, run a cheap 480p draft, check every word and frame, then render the final and fix wrong words without a new render. Runs Happy Wan on fal (default, genmedia CLI or FAL_KEY), Pika or Higgsfield. Use when the user wants a character or person to say a line, a talking head, a spokesperson or vox-pop clip, a Hebrew lip-sync, dubbing a face to a voice memo, 'make this photo talk', 'the mouth doesn't match', or names lip sync, lipsync, H3 or Hailuo. For general Happy Wan video (scenes, action, ads without a recording) use the happy-wan skill."
+description: "Lip-Sync with Happy Wan: make a face talk in your own recorded voice, Hebrew first (English and other languages too). Record or upload a voice, build one voice track from second zero, give a face (your photo or a generated one), get a price, run a cheap 480p draft, check every word and frame, then render the final and fix wrong words without a new render. Runs Happy Wan on whichever provider the user already uses (fal, Pika or Higgsfield), else the cheapest. Use when the user wants a character or person to say a line, a talking head, a spokesperson or vox-pop clip, a Hebrew lip-sync, dubbing a face to a voice memo, 'make this photo talk', 'the mouth doesn't match', or names lip sync, lipsync, H3 or Hailuo. For general Happy Wan video (scenes, action, ads without a recording) use the happy-wan skill."
 ---
 
 # Lip-Sync with Happy Wan
@@ -27,7 +27,9 @@ take: it holds the rules and the fixes table.
 ## Step 0: Setup (once)
 Run `python $SKILL/scripts/doctor.py`. It checks ffmpeg, Node, Python packages, the keys and the video routes, and
 prints the next step. The minimum: **ffmpeg**, **Node 18+**, **Python 3.10+**, and one video route:
-- **fal (recommended):** install the genmedia CLI (`irm https://genmedia.sh/install.ps1 | iex` on Windows,
+Use the provider the member already set up for video. If they have none yet, the cheapest route for this job
+(the runner prices every route first). One route is enough:
+- **fal:** install the genmedia CLI (`irm https://genmedia.sh/install.ps1 | iex` on Windows,
   `curl https://genmedia.sh/install -fsS | bash` on macOS/Linux), run `genmedia setup` and paste the key from
   https://fal.ai/dashboard/keys. Members who prefer a plain key set `FAL_KEY` instead.
 - Optional: `GEMINI_API_KEY` (generated faces and transcripts, free tier), `ELEVENLABS_API_KEY` (word times for
@@ -112,10 +114,12 @@ and run `python $SKILL/scripts/dub.py dub.json` (the doc at the top of dub.py). 
 picture and the room sound. Run `check.py` on the result.
 
 ## Routes
-fal is the default and the proven one for Hebrew lip-sync. `--provider pika` (PIKA_API_KEY) takes the same audio
-reference at the same price; in our December 2026 test (8 s, 720p, same files) it added two mouthed words before the
-line, where fal said the line as recorded, so render one short take there first or `--provider higgsfield` (Higgsfield CLI, pays in credits; Hebrew
-lip-sync there is not yet proven: run one short take first). Details: `references/routes.md`.
+**Which provider:** the one the member chose for their video work (fal, `--provider pika` or `--provider higgsfield`).
+If they haven't chosen, show the price on every route they have and take the cheapest. Quality is close; the check
+step is what keeps it safe. In our December 2026 test (8 s, 720p, same files, same price) fal said the line as
+recorded, while Pika mouthed two extra words before it. `check.py` now flags added or missing words, and
+`restore.py --trim-start` cuts extra words off the start, so on any route: render a short take, check it, fix it.
+Higgsfield's Hebrew lip-sync is not yet proven: run one short take first. Details: `references/routes.md`.
 
 ## Titles and the Codex route (optional)
 Titles or captions over the take: the ai-video-titles skill (KINETIC-KARAOKE for word-by-word captions) or
