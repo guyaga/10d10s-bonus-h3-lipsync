@@ -1,0 +1,12 @@
+OVERVIEW: Two people talking, turn by turn, in <PLACE>. Natural look, soft room sound, no music. Only the person who speaks moves their lips; the other listens with the mouth closed.
+
+REFERENCES: @Image1 is <NAME A>. @Image2 is <NAME B>. @Image3 is <PLACE>, empty. @Audio1 is the recorded dialogue of both people, in this order. @Audio1 is placed at zero and drives the lips at its original speed: keep its voices, its words and its timing. Keep each face, hair and outfit exactly as in their image from the very first frame.
+
+SETUP: <NAME A>, <AGE, HAIR, EVERY GARMENT>, stands on the left. <NAME B>, <AGE, HAIR, EVERY GARMENT>, stands on the right. Medium two-shot, camera static, both faces large and facing slightly towards the camera. One uninterrupted shot with no cuts.
+
+0-<T1>s: Both look at each other, mouths closed.
+<T1>-<T2>s: <NAME A> says in Hebrew: "<LINE 1>" <NAME B> listens, mouth closed.
+<T2>-<T3>s: <NAME B> answers in Hebrew: "<LINE 2>" <NAME A> listens, mouth closed.
+<T3>-<DURATION>s: Both hold, mouths closed. Room sound only.
+
+EXCLUDE: No cuts. No other people. No overlapping speech. No narration, no singing. No on-screen text. No music.

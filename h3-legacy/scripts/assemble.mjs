@@ -15,8 +15,11 @@ const shots = JSON.parse(fs.readFileSync(listFile, "utf8").replace(/^﻿/, ""));
 const T = path.resolve(ROOT);
 
 // 1) clean plate
-const plate = { segments: shots.map((s) => ({ v: s.video, a: s.video, mode: "full", dur: s.dur,
-  ...(s.vdelay ? { vdelay: s.vdelay } : {}), ...(s.fadeOut ? { fadeOut: s.fadeOut } : {}), ...(s.noNorm ? { noNorm: true } : {}) })) };
+// optional per shot: audio (a separate track, e.g. the full song mix; default = the clip's own audio),
+// speed (video+audio together, keeps sync), crop ("w:h:x:y" punch-in in source pixels)
+const plate = { segments: shots.map((s) => ({ v: s.video, a: s.audio || s.video, mode: "full", dur: s.dur,
+  ...(s.vdelay ? { vdelay: s.vdelay } : {}), ...(s.fadeOut ? { fadeOut: s.fadeOut } : {}), ...(s.noNorm ? { noNorm: true } : {}),
+  ...(s.speed ? { speed: s.speed } : {}), ...(s.crop ? { crop: s.crop } : {}) })) };
 fs.mkdirSync(`${T}/clips`, { recursive: true });
 fs.writeFileSync(`${T}/${NAME}_plate.json`, JSON.stringify(plate, null, 1));
 execFileSync("node", [path.join(SCRIPTS, "build.mjs"), `${T}/${NAME}_plate.json`, `${T}/clips/${NAME}.mp4`], { stdio: "inherit" });
@@ -31,8 +34,12 @@ shots.forEach((s, i) => {
   const al = s.align ? JSON.parse(fs.readFileSync(s.align, "utf8")) : { words: [] };
   for (const w of al.words) {
     const txt = w.text.replace(/\.\.\./g, "").trim();
-    if (txt && w.start < s.dur - 0.05) words.push({ w: txt, t: +(t0 + w.start).toFixed(3) });
+    // align times are in source seconds; the shot plays at s.speed
+    if (txt && w.start < s.dur - 0.05) words.push({ w: txt, t: +(t0 + w.start / (s.speed || 1)).toFixed(3) });
   }
+  // a caption group must never span two shots: adkit breaks groups at punctuation, so end each shot on one
+  const last = words.length - 1;
+  if (al.words.length && last >= 0 && !/[.,?!]$/.test(words[last].w)) words[last].w += ".";
   marks.push({ ...s, start: +t0.toFixed(3) });
   t0 += probe(`${segDir}/${segs[i]}`);
 });
@@ -47,7 +54,8 @@ for (const s of marks) {
       lines: [s.card.words.map((w) => ({ w: w.w, t: at(s, w.t), size: w.big ? 290 : 220, ...(w.big ? { font: "big", style: "accent", hit: true } : {}) }))] });
     if (s.card.tape) els.push({ type: "tape", x: 960, y: 760, align: "c", t: at(s, s.card.tapeAt ?? 0.8), end: at(s, s.dur - 0.05), lines: [{ text: s.card.tape, style: "ink", size: 52 }] });
   }
-  if (s.label) els.push({ type: "tape", x: 960, y: 120, align: "c", t: at(s, 0.1), end: at(s, 1.7),
+  // labelAt: [x, y] to move the label off a face (default top centre)
+  if (s.label) els.push({ type: "tape", x: s.labelAt?.[0] ?? 960, y: s.labelAt?.[1] ?? 120, align: "c", t: at(s, 0.1), end: at(s, 1.7),
     lines: s.label.map((l, k) => ({ text: l, style: k === s.label.length - 1 ? "acc" : "ink", size: k === s.label.length - 1 ? 70 : 50, hit: k === s.label.length - 1 })) });
   if (s.full) els.push({ type: "kine", x: 960, y: 170, t: at(s, s.full.t), end: at(s, s.full.t + 1.3), exit: "up",
     lines: [[{ w: s.full.text, t: at(s, s.full.t), size: 200, font: "big", style: "accent", hit: true }]] });

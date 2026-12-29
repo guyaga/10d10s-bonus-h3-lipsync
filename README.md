@@ -1,64 +1,49 @@
-# H3 Lip-Sync: a Claude Code skill
+# Lip-Sync with Happy Wan: a Claude Code skill
 
-**AI characters that talk, teach, argue and sing, with every word on their lips. Made with MiniMax H3, measured shot by shot.**
+**A face says your recorded words, with the lips on every word. Hebrew first, any language works.**
 
 ![cover](assets/cover.jpg)
 
-H3 makes great lip-sync, but only for lines it can perform, and you only know a shot is good after you measure it.
-This skill packs the method from four productions (a Hebrew remake of an H3 test, a street vox-pop, a musical and a
-two-episode comedy series) into one pipeline:
+## What it makes
+A 2-45 second talking video: one person (or two, taking turns) speaking a line you recorded or generated, in a face
+you choose, your photo or a generated one. The skill builds the voice track, writes the prompt, shows the price, runs a
+cheap 480p draft, checks every word and frame, renders the final, and can swap a wrong word later without a new render.
 
-1. **Write for H3**: one speaker per shot, up to 7 s, no word twice in a row, no line that ends after a pause
-2. **Voices** with ElevenLabs Eleven v4, timing for every letter, real pauses between syllables
-3. **Character images** by the face rules (large face, facing the camera, no fixed grin, no mustache)
-4. **Generate** with H3 reference-to-video: the image plus the voice as `<Audio 1>` and a prompt with exact timings
-5. **The gate**: SyncNet + MediaPipe measure the sync of every shot (offset in frames, confidence, 2 s windows),
-   speech-to-text reads what H3 actually said, and the gate prints PASS or the fix
-6. **Fix the cause**: H3's own audio when it re-paced the line, a frame offset, a warp, a trim or a rewrite
-7. **Edit and titles**: karaoke titles (ai-video-titles #07), rendered as an overlay only so the PC never runs out of memory
+## What you need
+- **Claude Code**, **ffmpeg**, **Node.js 18+**, **Python 3.10+** (`pip install numpy` for word fixes).
+- **A fal account** (recommended): install the genmedia CLI and connect it once, or set `FAL_KEY`.
+  - Windows (PowerShell): `irm https://genmedia.sh/install.ps1 | iex`, then `genmedia setup`
+  - macOS / Linux: `curl https://genmedia.sh/install -fsS | bash`, then `genmedia setup`
+  - Key and credit: https://fal.ai/dashboard/keys
+- Optional: `GEMINI_API_KEY` (free tier: generated faces and transcripts), `ELEVENLABS_API_KEY` (word times for fixes),
+  `PIKA_API_KEY` or the Higgsfield CLI as other video routes (`references/routes.md`).
+- **Costs** (fal list prices, December 2026): Happy Wan 480p draft $0.05 a second (a 6 s draft = $0.30), 720p $0.10,
+  1080p $0.20. A generated face is a few cents. Every run shows the price first and waits for your yes.
 
-> דמויות AI שמדברות, מלמדות, מתווכחות ושרות, וכל מילה יושבת על השפתיים. הסקיל כותב תסריט ש-H3 יודע לסנכרן, מייצר קולות
-> ב-ElevenLabs, תמונות דמות לפי חוקי פנים, ומייצר ב-MiniMax H3. כל שוט נמדד ב-SyncNet לפני העריכה, ומה שלא עבר מקבל
-> תיקון לפי הסיבה. בסוף עריכה וכתוביות קריוקי בעברית.
-
-## Install
-
+## Install: paste this into Claude Code
 ```
 Install the h3-lipsync skill from https://github.com/guyaga/10d10s-bonus-h3-lipsync by cloning it to
-~/.claude/skills/h3-lipsync, then run python ~/.claude/skills/h3-lipsync/scripts/setup.py (it builds a venv in
-~/.h3-lipsync with SyncNet and MediaPipe and downloads the two models) and show me its report: which tools and
-which of MINIMAX_API_KEY, ELEVEN_API_KEY and GEMINI_API_KEY I have.
+~/.claude/skills/h3-lipsync (or run git pull there if it already exists), then run
+python ~/.claude/skills/h3-lipsync/scripts/doctor.py and tell me in plain words what is ready and what I still need.
 ```
 
-Keys (env vars, or a `.env` in the project folder or in `~/.h3-lipsync`):
-- `MINIMAX_API_KEY`: MiniMax platform (platform.minimax.io), pay as you go. **$0.08 per second** of 768P video
-- `ELEVEN_API_KEY`: voices, speech-to-text, forced alignment
-- `GEMINI_API_KEY`: character images (or any image skill)
+## First requests to try
+- "Make my photo say this line in Hebrew" (attach a photo of yourself and a voice memo)
+- "Make a café owner invite people in, in Hebrew, 6 seconds, with a generated face and voice"
+- "The third word in the take sounds wrong. Fix it without rendering again."
+- "Two people talking in a kitchen, 10 seconds, one line each, from my recording"
 
-Tools: ffmpeg, Node 18+, Python 3.10+, git. Titles also need
-[ai-video-titles](https://github.com/guyaga/10d10s-bonus-ai-video-titles).
+## How it works
+1. **Voice**: your recording (a phone memo is enough) or a generated line from your voice skill.
+2. **Track**: `track.py` trims it, speeds it to 1.1x and places it at second zero as one track as long as the video.
+3. **Face**: your photo or `face.py` (Nano Banana 3), face large, mouth relaxed.
+4. **Prompt**: a template from `templates/`, written to the official Happy Wan guides: `@Image1` is the face,
+   `@Audio1` "is placed at zero and drives the lips at its original speed", the line quoted in its timed beat.
+5. **Price, then a 480p draft** with `gen_video.mjs`; **check** with `check.py` (cuts, words, timing, frame sheets).
+6. **Final** at 720p or 1080p after your OK; `dub.py` replaces a wrong word and keeps the picture.
 
-## What it costs
+Models, endpoints and prices live in one file, `references/models.json`. General Happy Wan video (scenes, action, ads
+without a recording) is the separate **happy-wan** skill. The older MiniMax H3 method is kept in `h3-legacy/`.
 
-A 60-second episode of 12 shots is about 70-90 generated seconds = **$6-8** in H3, plus retakes (a cancelled task is
-free). Voices and transcription are a few cents.
-
-## The scripts
-
-| Script | What it does |
-|---|---|
-| `setup.py` | one-time venv + SyncNet + MediaPipe + checks |
-| `tts.mjs`, `tts_ts.mjs` | ElevenLabs v4 voices, batch and with per-letter timing |
-| `insert_gaps.mjs` | real silences between syllables |
-| `stt.mjs`, `align.mjs` | what was said, and when each word starts |
-| `mm_h3.mjs`, `mm_fetch.mjs` | H3 jobs in batches of 4 with a cost line; download; cancel |
-| `syncmeasure.py` | SyncNet offset + confidence + 2 s windows |
-| `gate.mjs` | the per-shot verdict and fix |
-| `find_offset.mjs`, `warp_anchors.mjs`, `lips.py` | where the voice sits, rhythm fixes, mouth aperture curve |
-| `build.mjs` | the edit: vdelay, crop, speed, hold, fades, overlays |
-| `assemble.mjs`, `render_guarded.py`, `composite.mjs` | karaoke titles, overlay-only render with a memory guard, final mix |
-
-Full rules and reasons: `references/method.md`. Prompt templates: `references/prompts.md`. How to read the sync
-numbers: `references/qc.md`.
-
-Course bonus for 10 Days 10 Skills · Sparta by Guyaga.
+Optional: if you have the Codex CLI and are logged in, Claude can hand title-overlay code to GPT-6.3 Astra and check it
+(`references/codex-route.md`). Everything works without it.

@@ -3,3 +3,13 @@ __pycache__/
 .env
 node_modules/
 *.mp4
+*.wav
+*.m4a
+*.mp3
+*.request.json
+cost.log
+takes/
+voice/
+*_stems/
+*_sheet.jpg
+*_mouth.jpg

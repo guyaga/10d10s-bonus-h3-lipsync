@@ -1,0 +1,11 @@
+OVERVIEW: A warm, natural close-up of one person talking to the camera. Documentary look, soft <PLACE> room sound, no music. Only <NAME> moves her lips.
+
+REFERENCES: @Image1 is <NAME> and the place behind her: keep her face, hair and clothes exactly as in @Image1. @Audio1 is the recorded line. @Audio1 is placed at zero and drives the lips at its original speed: keep its voice, its words and its timing.
+
+SETUP: <NAME>, <AGE, HAIR, EVERY GARMENT>. She stands in <PLACE>, facing the camera. One uninterrupted shot with no cuts. Close-up, the face large in the frame, slow push in.
+
+0-<START>s: <NAME> looks into the camera, mouth relaxed and closed.
+<START>-<END>s: <NAME> says in Hebrew: "<THE EXACT LINE, AS RECORDED>" She faces the camera the whole time and articulates right through the last word.
+<END>-<DURATION>s: She holds a warm smile, mouth closed. Room sound only.
+
+EXCLUDE: No cuts. No other people. No other speech, no narration, no singing. No on-screen text. No music.

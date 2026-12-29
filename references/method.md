@@ -1,85 +1,83 @@
-# Method: rules and the reasons behind them
+# The lip-sync method in full
 
-Each rule here comes from a shot that failed in production: a Hebrew remake of an H3 test, a street vox-pop, a musical,
-and two comedy episodes ("Ars Hebrew class": a teacher, a tourist, curses). The reason is given so you can judge cases
-the rules do not cover.
+Happy Wan lip-syncs a face to a recording you give it. These are the rules behind each step, from tested takes and
+from the two official prompting guides (Alibaba Model Studio's Happy Wan guide and Mage's Happy Wan guide).
 
-## How H3 actually does lip-sync
+## How the model treats your recording
+- It **re-performs** the recording: the words, their order and the timing stay, the sound of the voice is its own
+  version. So the output has the model's audio, not yours. If you need your exact audio, put it back with `dub.py`.
+- Silence at the very start of a short clip is ignored, so the speech starts ~0.3 s in (track.py does this).
+- One mixed track for several people works as well as one track per person. Keep it to ONE audio reference.
+- **Tell it what the recording is for.** A recording can be taken four ways: voice colour only, the words and delivery,
+  the track itself, or music. For lip-sync to your own voice always write the third:
+  "@Audio1 is placed at zero and drives the lips at its original speed: keep its voice, its words and its timing."
 
-H3 reference-to-video does not paste a mouth onto your audio. It **re-performs** the line: it watches the audio
-reference, then generates a person saying it at its own pace. With a line it finds natural (a short sentence at
-moderate pace, in one breath) the performance matches the audio almost frame for frame. With a line it finds
-unnatural, it drifts:
+## The voice
+- **Your own recording** is the best: a phone voice memo in a quiet room is enough. Any format ffmpeg reads works.
+- **A generated voice**: use the voice skill you have (ElevenLabs `eleven_v4` handles Hebrew; Gemini TTS has a free
+  tier). For Hebrew ElevenLabs: `language_code: "he"`, stability 0.3-0.5, similarity 0.85.
+- **Speed 1.1 before the video model** (track.py does it): the model plays a recording slightly slow. If it still
+  feels slow, record it quicker and cut pauses over ~0.3 s, rather than speeding up more.
+- **Length:** about 2.5 spoken words a second. A 6 s take holds one sentence of ~12 words. At most 8 words a line
+  when several people talk. Leave 0.3-0.5 s of air at the end of the video after the last word.
+- Use a cloned voice of a real person only with that person's OK.
 
-- it starts ~0.9-1.2 s late and talks ~20% slower (typical with a slow, foreign-sounding student);
-- it merges or garbles a word repeated twice in a row;
-- it stops articulating after a pause late in the line (farewells, a punchline after a beat);
-- it fails slow syllable-by-syllable delivery on clusters and sibilants (תִּזְ·דַּיֵּן, זיון שכל);
-- its own audio track (the clip comes with sound) is what the mouth follows. So when it re-paces, **its own audio is
-  synced by definition**, and you can use it instead of yours.
+## Hebrew
+- Write the prompt in English and quote only the spoken line in Hebrew, naming the language: `She says in Hebrew: "..."`.
+- Full nikud only on a doubtful word, then transcribe the recording (check.py). If nikud makes it worse, go back.
+- Transcribers can't hear stress. A word can pass every check and still be stressed on the wrong syllable. Ask the
+  user to listen to that word.
+- A comma or question mark inside a short line matters: it needs ~0.3 s of pause in the recording.
+- Check every line for slang before recording. Never translate a famous English line word for word: ask what an
+  Israeli teenager would hear in it.
 
-So: write lines it can perform, measure every shot, and when it re-performed, use its audio.
+## The face reference
+- The face takes a large part of the picture, facing the camera, eyes to the lens (both guides).
+- Mouth relaxed and slightly open, never a fixed grin (a grin sticks for the whole take).
+- No moustache over the lips, no hands near the mouth, no readable text in the frame.
+- A **member's own photo** works (with that person's OK). A generated face: `scripts/face.py` (Nano Banana 3) or the
+  image skills. A longer take, or a person seen from the side, does better with a three-panel sheet (`face.py --sheet`).
+- A place or product can be its own reference image (@Image2, @Image3). Places are empty, with no people in them.
 
-## Script rules
+## The prompt
+Order (Alibaba's advanced structure): **Overview, Reference mapping, Setup, timed beats, Exclusions**. Templates are in
+`templates/`.
+- **Labels:** `@Image1`, `@Image2` … and `@Audio1`, counted per type in upload order (the official label; "Image 1"
+  also worked in our tests). Give every reference one job and say it.
+- **Time ranges control the seconds.** They follow each other with no gaps and can be written to 0.1 s
+  (`0.3-5.9s`). Put each spoken line inside the beat where it is spoken, with the speaker named and the line in quotes,
+  exactly as recorded, even though the recording is attached.
+- Name what is quiet: "Only she moves her lips", "the other listens, mouth closed".
+- "She faces the camera the whole time and articulates right through the last word": without it the last word fades.
+- **Exclusions** hold what you don't want, plus what stays: "No music. No other speech, no narration, no singing."
+  Without "no other speech" the model may add words.
+- Camera for talking heads: "Close-up, slow push in" for one person; "Medium two-shot, camera static" for two.
+- Two people talking at the same moment does not work (it queues them). One speaker per beat.
 
-1. **One shot = one speaker, ≤ 7 s of speech, one breath.** Longer lines drift; two speakers in one shot need one
-   mixed audio track and per-line times in the prompt, and still fail more often.
-2. **No word twice in a row.** "כפרה! כפרה עליך" came back as one merged word. Rewrite: "כפרה עליך, אחי!".
-3. **No end-after-pause.** "...ביי. [beat] כפרות" failed four takes in a row. Farewells go on an end card as voice-over,
-   or flow straight out of the sentence with no pause.
-4. **Slow syllables only on simple open syllables.** בֶּן·זוֹ·נָה, כַּ·פָּ·רָה, סַח·תֵּין work. Clusters and sibilant runs fail when
-   slowed: teach those word by word ("תִּזְדַּיֵּן ... יָא ... זִיּוּן שֵׂכֶל") or at normal pace.
-5. **Nikud** on every word whose pronunciation is the point. ElevenLabs reads unvocalised slang wrong surprisingly often.
-6. **Pace.** Speed of speech matters to the viewer: 1.1× (build.mjs `speed: 1.1`) on a slow talker keeps sync and reads
-   livelier. Do not try to get speed from TTS tags alone.
-7. **Formats that work:** teacher → student's mistake (red ✗) → correction (green ✓) → "in the field" example;
-   street interviews (one person per shot); one-liners to camera; a sung line per shot (musical), from a Suno stem
-   cut to ≤ 15 s.
+## Draft, then final
+- **Draft at 480p** ($0.05 a second on fal, a 6 s take is $0.30). Judge lip-sync, face and words on the draft.
+- The final at 720p or 1080p is a **new take**, not a sharper copy of the draft. Run it with the same files and prompt,
+  and check it again the same way.
+- 2-45 s per take. A 45 s take takes about 16 minutes; 6-10 s takes 2-5 minutes.
 
-## Voice rules (ElevenLabs v4)
+## Judging a take (check.py, then your own eyes)
+In this order, each fault with its second:
+1. The face against the reference (both sheets, full size).
+2. Cuts: none in a talking take.
+3. Every word: the take's transcript against the line (`--expect`). Missing, extra or repeated words.
+4. The last word: is it spoken and on the lips?
+5. Speech start and end against your track (`--track`): more than ~0.5 s off means the lips lead or lag.
+6. Extra sounds or music.
+Then say plainly that lip-sync and accent need a human ear and ask the user to listen.
 
-- `eleven_v4`, `language_code: "he"`, stability 0.3-0.5. Tags in square brackets steer delivery.
-- Character timing: `tts_ts.mjs` writes the start time of every character. Use it to place syllable pauses.
-- TTS "..." only gives 0.2-0.3 s. For a syllable lesson insert real silences of 0.4-0.8 s at the syllable boundaries
-  (`insert_gaps.mjs`), then check with `silencedetect`.
-- A foreign student: an English voice reading a transliteration ("Ben zona") with `lang: en`. A deliberate mistake is
-  written phonetically as it should sound.
-- Read every file back with `stt.mjs`. If Scribe cannot hear the word, neither will the viewer, and H3 won't sync it.
-
-## Image rules
-
-- Face large and in the upper half of the frame. H3 keeps the framing; a small face gives a small, mushy mouth.
-- Facing the camera. Three-quarter is OK; profile is not.
-- Mouth slightly open in a neutral speaking shape. A grin in the reference stays on the face all shot.
-- No mustache on speakers. It hid the lips of a vox-pop man and SyncNet could not find the mouth.
-- Hands below the chin, nothing in front of the mouth, no readable text.
-- Same identity across shots: generate every image with the character's first approved image as reference.
-- 16:9 for everything in a 16:9 piece. Do not mix ratios.
-
-## Prompt rules (details and templates in prompts.md)
-
-- Say the scene and character are "exactly as in reference image 1".
-- Give the timing of each syllable or word and of every silent window, from the TTS alignment.
-- Add "never repeats a word", "faces the camera the whole time", "keeps articulating right through the last word".
-- Never write curses in the prompt; moderation rejects or softens the job. Refer to "the expression in <Audio 1>".
-- An action toward something ("points at the board") turns the character away. Ask for "points with the thumb over
-  his shoulder while facing the camera".
-- Write prompts out in full in the job script. Never regex-edit prompts (a decimal "1.7s" broke a replacement).
-
-## The production loop
-
-1. Script → voices → read back → images.
-2. One test shot of the hardest line before the batch (about $0.5-1).
-3. Batch in groups of 4 (`mm_h3.mjs`); watch the cost line it prints.
-4. Gate every shot (`gate.mjs`), look at the frames.
-5. Fix the cause (SKILL.md table). Regenerate only what failed, with a changed line or prompt, not just a new seed.
-6. Edit with `vdelay` from SyncNet, then re-measure the final segments: the correction's direction must be confirmed.
-7. Titles, overlay-only render, composite, deliver with the sync table and the cost.
-
-## Things that did not work
-
-- Gemini / VLM lip-sync scores: confidently wrong in both directions. Use SyncNet.
-- "Correcting" by a pause-lag model of where H3 should pause: the corrections were mis-sized and applied backwards.
-  Only SyncNet-measured offsets, verified on the final segment, are safe.
-- Rerolling the same failing line: a line H3 can't perform fails at any seed. Change the line.
-- Rendering titles with the plate inside Chrome on a busy machine: ran the PC out of memory. Render the overlay only.
+## Fixing
+| Symptom | Fix |
+|---|---|
+| A wrong or mispronounced word, lips fine | `dub.py`: replace the voice, keep the picture. No new render. |
+| An extra or repeated word | Shorten the line, add "No other speech", render again |
+| The last word is missing | "articulates right through the last word", 0.5 s more video after it |
+| Lips start late | Move the speech start later in the track (`--at 0.5`) so the model has a beat to start on |
+| The face drifts from the reference | A bigger face in the reference, "keep her face exactly as in @Image1" in the beat too |
+| A grin or a closed mouth all along | A new reference with the mouth relaxed and slightly open |
+| Someone else's lips move | "Only <name> moves her lips", and the listener "mouth closed" in every beat |
+Change only what failed and render again; the model has no seed, so every run is a new take.
