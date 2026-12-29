@@ -41,7 +41,8 @@ function state() {
   s.higgsCli = which("higgsfield");
   s.higgs = s.higgsCli && sh("higgsfield", ["account", "--json"], { timeout: 30000 }).ok;
   s.codex = which("codex");
-  s.codexLogin = s.codex && /logged in/i.test(sh("codex", ["login", "status"]).out + sh("codex", ["login", "status"]).err);
+  const cl = s.codex ? sh("codex", ["login", "status"]) : null;
+  s.codexLogin = !!cl && /logged in/i.test(cl.out + cl.err);
   s.ffmpeg = which("ffmpeg");
   return s;
 }
@@ -53,7 +54,9 @@ function genmediaHasKey() {
 }
 
 if (has("doctor")) {
-  const s = state(), P = M.providers, line = (ok, name, next) => console.log(`  [${ok ? "OK  " : "----"}] ${name}${ok ? "" : "  ->  " + next}`);
+  const s = state(), P = M.providers;
+  if (has("json")) { console.log(JSON.stringify({ fal: s.fal, genmedia: s.genmedia, pika: s.pika, higgs: s.higgs, ffmpeg: s.ffmpeg, codex: s.codex, codex_login: s.codexLogin })); process.exit(0); }
+  const line = (ok, name, next) => console.log(`  [${ok ? "OK  " : "----"}] ${name}${ok ? "" : "  ->  " + next}`);
   console.log(`Video routes (models.json checked ${M.checked})\n`);
   line(s.genmedia, "fal: genmedia CLI installed", `install it: ${WIN ? P.fal.install_windows : P.fal.install_mac_linux}`);
   line(s.fal, "fal: connected (genmedia setup or FAL_KEY)", s.genmedia ? "run: genmedia setup  and paste your key from https://fal.ai/dashboard/keys" : "or set FAL_KEY in your environment (key from https://fal.ai/dashboard/keys)");
