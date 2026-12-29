@@ -118,7 +118,7 @@ picture and the room sound. Run `check.py` on the result.
 If they haven't chosen, show the price on every route they have and take the cheapest. Quality is close; the check
 step is what keeps it safe. In our December 2026 test (8 s, 720p, same files, same price) fal said the line as
 recorded, while Pika mouthed two extra words before it. `check.py` now flags added or missing words, and
-`restore.py --trim-start` cuts extra words off the start, so on any route: render a short take, check it, fix it.
+`restore.py --start <sec>` cuts extra words off the start, so on any route: render a short take, check it, fix it.
 Higgsfield's Hebrew lip-sync is not yet proven: run one short take first. Details: `references/routes.md`.
 
 ## Titles and the Codex route (optional)
