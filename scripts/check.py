@@ -13,11 +13,13 @@ Transcribers can't hear stress or accent, and nobody can judge lip-sync from num
 Model names come from references/models.json. Needs ffmpeg."""
 import argparse
 import base64
+import difflib
 import json
 import os
 import re
 import subprocess
 import sys
+import unicodedata
 import urllib.request
 import uuid
 
@@ -94,8 +96,28 @@ def eleven_words(wav, lang):
     return [(w["text"], w["start"], w["end"]) for w in json.load(urllib.request.urlopen(req, timeout=200))["words"] if w["type"] == "word"]
 
 
+def skel(w):
+    """A loose spelling key: no nikud, no punctuation, no final letters, no vav/yod (full and short Hebrew spelling match)."""
+    w = "".join(c for c in unicodedata.normalize("NFD", w) if not unicodedata.combining(c))
+    w = re.sub(r"[^\w]", "", w).translate(str.maketrans("ךםןףץ", "כמנפצ"))
+    return re.sub(r"(?<=.)[וי]", "", w) or w
+
+
 def norm(s):
     return [w for w in re.sub(r"[^\w\s]", " ", s or "").split() if w]
+
+
+def word_diff(expect, heard):
+    """Missing and extra words IN ORDER: a repeated or added phrase is caught, not only unknown words."""
+    want, got = norm(expect), norm(heard)
+    sm = difflib.SequenceMatcher(a=[skel(w) for w in want], b=[skel(w) for w in got], autojunk=False)
+    missing, extra = [], []
+    for op, i1, i2, j1, j2 in sm.get_opcodes():
+        if op in ("delete", "replace"):
+            missing.append(" ".join(want[i1:i2]))
+        if op in ("insert", "replace"):
+            extra.append(" ".join(got[j1:j2]) + f" (after word {i1})")
+    return missing, extra
 
 
 def main():
@@ -127,6 +149,8 @@ def main():
         print(f"sound: speech {f0:.2f}-{f1:.2f} s, loudness {lufs} LUFS")
         if a.track:
             t0, t1, tl = speech_span(a.track)
+            if f0 < 0.05 and f1 > D - 0.1:
+                print("  the take has sound all the way through (often music the model added): use restore.py to put your voice back")
             print(f"track: speech {t0:.2f}-{t1:.2f} s, loudness {tl} LUFS  ->  start moved {f0 - t0:+.2f} s, end moved {f1 - t1:+.2f} s")
             if abs(f0 - t0) > 0.5 or abs(f1 - t1) > 0.6:
                 print("  more than half a second off: lips may lead or lag. Check the mouth sheet, then fix with dub.py or a new take.")
@@ -145,10 +169,8 @@ def main():
             if g:
                 print("GEMINI:", json.dumps(g, ensure_ascii=False))
                 if a.expect:
-                    want, got = norm(a.expect), norm(g.get("text", ""))
-                    missing = [w for w in want if w not in got]
-                    extra = [w for w in got if w not in want]
-                    print("words missing:", " ".join(missing) or "none", "| extra:", " ".join(extra) or "none")
+                    missing, extra = word_diff(a.expect, g.get("text", ""))
+                    print("words missing:", " | ".join(missing) or "none", "|| extra:", " | ".join(extra) or "none")
             else:
                 print("GEMINI: skipped (no GEMINI_API_KEY)")
         except Exception as ex:  # noqa: BLE001
@@ -156,6 +178,9 @@ def main():
         try:
             w = eleven_words(wav, a.lang)
             print("ELEVEN:", " ".join(f"{x[0]}[{x[1]:.2f}-{x[2]:.2f}]" for x in w) if w else "skipped (no ELEVENLABS_API_KEY)")
+            if w and a.expect:
+                missing, extra = word_diff(a.expect, " ".join(x[0] for x in w))
+                print("ELEVEN words missing:", " | ".join(missing) or "none", "|| extra:", " | ".join(extra) or "none")
         except Exception as ex:  # noqa: BLE001
             print("ELEVEN: failed", str(ex)[:200])
         os.remove(wav)

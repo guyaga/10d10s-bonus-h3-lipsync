@@ -40,7 +40,8 @@ python ~/.claude/skills/h3-lipsync/scripts/doctor.py and tell me in plain words 
 4. **Prompt**: a template from `templates/`, written to the official Happy Wan guides: `@Image1` is the face,
    `@Audio1` "is placed at zero and drives the lips at its original speed", the line quoted in its timed beat.
 5. **Price, then a 480p draft** with `gen_video.mjs`; **check** with `check.py` (cuts, words, timing, frame sheets).
-6. **Final** at 720p or 1080p after your OK; `dub.py` replaces a wrong word and keeps the picture.
+6. **Final** at 720p or 1080p after your OK. `restore.py` lays your own voice back (the model re-voices it) and
+   fits it phrase by phrase if the lips drift; `dub.py` replaces a wrong word and keeps the picture.
 
 Models, endpoints and prices live in one file, `references/models.json`. General Happy Wan video (scenes, action, ads
 without a recording) is the separate **happy-wan** skill. The older MiniMax H3 method is kept in `h3-legacy/`.

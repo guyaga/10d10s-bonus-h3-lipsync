@@ -37,4 +37,4 @@ print()
 sys.stdout.flush()
 if node:
     subprocess.run([node, os.path.join(HERE, "gen_video.mjs"), "--doctor"])
-print("\nNext: record or pick a voice, then  python track.py --voice <recording> --seconds <length> --out track.wav")
+print("\nNext: record or pick a voice (WAV is best), then  python track.py --voice <recording> --seconds <length> --out track.wav")

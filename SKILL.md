@@ -15,7 +15,8 @@ setup        python $SKILL/scripts/doctor.py                 tools, keys and vid
 voice track  python $SKILL/scripts/track.py --voice rec.m4a --seconds 6 --out track.wav
 face         python $SKILL/scripts/face.py face.png "description"  [--ref photo.jpg] [--vertical] [--sheet]
 generate     node   $SKILL/scripts/gen_video.mjs --model happy-wan --ref-image face.png --audio track.wav --prompt-file prompt.txt --duration 6 --res 480p --out takes/draft.mp4  [--yes]
-check        python $SKILL/scripts/check.py takes/draft.mp4 --track track.wav --expect "the exact line"
+check        python $SKILL/scripts/check.py takes/draft.mp4 --track track_clean.wav --expect "the exact line"
+your voice   python $SKILL/scripts/restore.py takes/final.mp4 --clean track_clean.wav [--words] [--on "0.6-1.8,2.3-3.4"]
 fix words    python $SKILL/scripts/dub.py dub.json
 prompts      $SKILL/templates/talk-to-camera.txt · two-people.txt
 models       $SKILL/references/models.json (models, routes, prices; every script reads it)
@@ -36,6 +37,9 @@ prints the next step. The minimum: **ffmpeg**, **Node 18+**, **Python 3.10+**, a
 Ask the user: **record their own line, upload a recording, or generate one?**
 - Own recording: a phone voice memo in a quiet room. Ask them to say the line at a natural pace, once.
 - Generated: use the user's voice skill (ElevenLabs Eleven v4 for Hebrew, or Gemini TTS). This skill doesn't make voices.
+  Ask it for **WAV, not MP3**, a native voice from the Voice Library (`library --lang he` in the ai-voice-audio skill),
+  stability ~0.6 and at most one audio tag. Transcribe it and check the pauses at commas, colons and full stops.
+  An optional, subtle `polish` (same skill) is fine; skip Voice Changer for Hebrew lip-sync (it softened a word in tests).
 - Length: ~2.5 words a second. A 6 s take holds one sentence. Up to 45 s, one speaker per beat.
 - Check the words before paying for video: `python $SKILL/scripts/check.py voice/line.wav --no-words` shows its length;
   run it without `--no-words` to read back the transcript. Hebrew: ask the user to listen for stress.
@@ -48,7 +52,8 @@ python $SKILL/scripts/track.py lines.json                                       
 It trims silence, speeds the line to 1.1x (the model plays a recording a little slow), places it at `--at` seconds,
 adds the room and quiet background noise, and pads to the full video length. **One track as long as the video,
 starting at zero** is what keeps Hebrew lips in sync. If it prints OVERLAP or ENDS AFTER THE VIDEO, give more
-seconds or a shorter line. Pick `--seconds` = speech end + ~0.3 s, rounded up.
+seconds or a shorter line. Pick `--seconds` = speech end + ~0.3 s, rounded up. It also writes `track_clean.wav`: the
+same voice at the same seconds with no room or noise, for Step 6b.
 
 ## Step 3: The face
 - The user's photo (only with the pictured person's OK), or a picture from their image skills, or:
@@ -78,12 +83,24 @@ the user the price and wait for a yes**, then run the same command with `--yes` 
 
 ## Step 6: Check
 ```
-python $SKILL/scripts/check.py takes/draft.mp4 --track track.wav --expect "<the line>"
+python $SKILL/scripts/check.py takes/draft.mp4 --track track_clean.wav --expect "<the line>"
 ```
-It reports cuts, the sound (speech start/end against the track), missing or extra words (Gemini Helium; ElevenLabs
-with word times when that key is set) and writes `draft_sheet.jpg` and `draft_mouth.jpg`. **Look at both sheets
+It reports cuts, the sound (speech start/end against the track), missing or extra words in order (Gemini Helium;
+ElevenLabs with word times when that key is set: an added phrase such as a repeated half-line is caught) and writes `draft_sheet.jpg` and `draft_mouth.jpg`. **Look at both sheets
 yourself** and report each fault with its second. Then say plainly that lip-sync and accent need a human ear and ask
 the user to watch it with sound. Fixes for each symptom: the table at the end of `references/method.md`.
+
+## Step 6b: Put the user's voice back (always)
+Happy Wan re-voices the track in its own voice, and may add music even when told not to. The last step on every take:
+```
+python $SKILL/scripts/restore.py takes/final.mp4 --clean track_clean.wav --words
+```
+It lists EXTRA or MISSING words in order, writes a mouth strip (`final_lips.jpg`, every 125 ms) and lays the clean
+voice back. **Look at the strip:** lips close on m/b/p and round on o/u. In tests the lips followed the track ~0.1-0.3 s
+late, while the take's own audio ran up to 0.45 s late, so never shift by the take audio alone. If the lips lag by a
+steady amount, `--shift 0.2`; if it changes along the line, give each phrase its lip window:
+`--on "0.60-1.80,2.30-3.45,3.92-6.10"` (line-by-line stretch, 0.85-1.18x). A take that mouths extra words before the
+line: `--start <seconds>` cuts them off, or render again.
 
 ## Step 7: The final
 After the user approves the draft: the same command with `--res 720p` or `--res 1080p` (fal $0.10 / $0.20 a second)
@@ -95,8 +112,9 @@ and run `python $SKILL/scripts/dub.py dub.json` (the doc at the top of dub.py). 
 picture and the room sound. Run `check.py` on the result.
 
 ## Routes
-fal is the default and the proven one for Hebrew lip-sync. `--provider pika` (PIKA_API_KEY; its Happy Wan takes the
-same audio reference, not yet proven by us) or `--provider higgsfield` (Higgsfield CLI, pays in credits; Hebrew
+fal is the default and the proven one for Hebrew lip-sync. `--provider pika` (PIKA_API_KEY) takes the same audio
+reference at the same price; in our December 2026 test (8 s, 720p, same files) it added two mouthed words before the
+line, where fal said the line as recorded, so render one short take there first or `--provider higgsfield` (Higgsfield CLI, pays in credits; Hebrew
 lip-sync there is not yet proven: run one short take first). Details: `references/routes.md`.
 
 ## Titles and the Codex route (optional)
@@ -106,7 +124,7 @@ GPT-6.3 Astra as a second coder for a title overlay's HTML; Claude directs and c
 How: `references/codex-route.md`.
 
 ## Deliver
-The final MP4, a phone copy under ~25 MB if it goes to chat
+The final MP4 with the user's voice laid back (Step 6b), a phone copy under ~25 MB if it goes to chat
 (`ffmpeg -i final.mp4 -c:v libx264 -crf 25 -preset slow -c:a aac -b:a 160k final-web.mp4`), the cost
 (`takes/cost.log`), and the faults you saw with their seconds.
 

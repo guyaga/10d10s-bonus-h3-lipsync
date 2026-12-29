@@ -24,8 +24,10 @@ running the same command again resumes it and never pays twice.
   https://dev.pika.art/billing, then set `PIKA_API_KEY`.
 - Quotes are free; the script asks Pika for a quote before it submits.
 - Seedance 2.6 at 720p is about $0.24 a second here against about $0.51 on fal (December 2026).
-- Happy Wan reference-to-video on Pika takes `reference_audio_urls` like fal, so lip-sync jobs can run there too
-  (not yet tested by us: run one short take first).
+- Happy Wan reference-to-video on Pika takes `reference_audio_urls` like fal, at the same price ($0.10 a second at
+  720p, charged as quoted). Tested 29.12.2026 with the same face, track and prompt as fal: 259 s to render (fal 239 s),
+  clean picture, no added music, but it mouthed two extra words ("ככה, מפית") before the line and squeezed the line
+  into the rest. fal said the line as recorded. Keep fal as the default for lip-sync.
 
 ## 3. Higgsfield (pays with Higgsfield credits)
 - `npm i -g @higgsfield/cli`, then `higgsfield auth login` (opens the browser) and pick a workspace:

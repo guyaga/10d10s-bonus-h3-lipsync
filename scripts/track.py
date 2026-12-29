@@ -15,6 +15,9 @@ Several lines or speakers (a dialogue):
             voices don't sound pasted on (default home). A little quiet background noise is always added.
   --trim    cut silence at the start and end of each recording first (default on; --no-trim turns it off)
 
+Also writes <out>_clean.wav: the same lines at the same seconds and speed, with no room and no noise. That is
+the audio to lay back over the finished take (restore.py), because Happy Wan re-voices the track in its own voice.
+
 Prints where every line starts and ends, the free time after it, and OVERLAP when two lines collide.
 Needs ffmpeg and ffprobe on PATH. Any input format ffmpeg reads works (wav, mp3, m4a from a phone, ogg)."""
 import argparse
@@ -83,6 +86,11 @@ def build(job):
         flag += "  ENDS AFTER THE VIDEO: give more seconds or record it shorter" if stop > end else ""
         print(f"{os.path.basename(ln['file'])}: {start:.2f}-{stop:.2f} s, free after it {nxt - stop:.2f} s{flag}")
     n = len(lines)
+    clean = os.path.splitext(job["out"])[0] + "_clean.wav"
+    dry = [f"[{i}:a]adelay={int(float(ln['at']) * 1000)}:all=1[c{i}]" for i, ln in enumerate(lines)]
+    dry.append("".join(f"[c{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0:duration=longest,apad=whole_dur={total},atrim=0:{total}[o]")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", *inputs, "-filter_complex", ";".join(dry),
+                    "-map", "[o]", "-ar", "48000", "-ac", "1", "-c:a", "pcm_s24le", clean], check=True)
     filters.append(f"anoisesrc=d={end}:c=brown:a=0.012:r=48000,lowpass=f=500[n]")
     filters.append("".join(f"[a{i}]" for i in range(n)) +
                    f"[n]amix=inputs={n + 1}:normalize=0:duration=longest,atrim=0:{end},alimiter=limit=0.85:level=false[o]")
@@ -94,6 +102,7 @@ def build(job):
         except OSError:
             pass
     print(f"wrote {job['out']} ({seconds(job['out']):.2f} s, starts at zero). Use it as the only audio reference.")
+    print(f"wrote {clean} (the same voice with no room or noise): lay it back over the take with restore.py")
 
 
 def main():

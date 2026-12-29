@@ -18,7 +18,7 @@
     "voice": "eleven_v4",
     "music": "music_v2_5",
     "sfx": "eleven_text_to_sound_v3",
-    "stt": "scribe_v2",
+    "stt": "scribe_v3",
     "vision": "gemini-helium",
     "tracking": "gemini-helium",
     "tts_free": "gemini-3.8-flash-tts",
@@ -148,7 +148,7 @@
                    "install": "npm i -g @elevenlabs/cli", "note": "Hebrew works on v4. Only stability and similarity apply on v4." },
     "music_v2_5": { "label": "ElevenLabs Music v2.5", "endpoint": "https://api.elevenlabs.io/v1/music", "note": "set model_id music_v2_5 explicitly; music_v1 is removed on 31.01.2027" },
     "eleven_text_to_sound_v3": { "label": "ElevenLabs SFX v3", "endpoint": "https://api.elevenlabs.io/v1/sound-generation" },
-    "scribe_v2": { "label": "ElevenLabs Scribe v2 (speech to text with word times)", "endpoint": "https://api.elevenlabs.io/v1/speech-to-text" },
+    "scribe_v3": { "label": "ElevenLabs Scribe v3 (speech to text with word times)", "endpoint": "https://api.elevenlabs.io/v1/speech-to-text" },
     "gemini-3.8-flash-tts": { "label": "Gemini 3.8 Flash TTS", "env": "GEMINI_API_KEY", "note": "free tier; the paid price doubles on 1.1.2027" }
   },
 

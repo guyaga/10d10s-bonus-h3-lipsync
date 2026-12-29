@@ -5,7 +5,11 @@ from the two official prompting guides (Alibaba Model Studio's Happy Wan guide a
 
 ## How the model treats your recording
 - It **re-performs** the recording: the words, their order and the timing stay, the sound of the voice is its own
-  version. So the output has the model's audio, not yours. If you need your exact audio, put it back with `dub.py`.
+  version. So the output has the model's audio, not yours. Always put your voice back with `restore.py`
+  (track.py writes the clean voice for it); `dub.py` is for replacing a wrong word with a new recording.
+- The lips follow your track more closely than the model's own audio. Measured on an 8 s Hebrew take on fal: lips
+  0.1-0.3 s behind the track, the re-voiced audio 0.45 s behind it and shorter in the pauses, plus a music bed
+  that "No music" did not stop. Judge sync from the mouth strip, not from the take's sound.
 - Silence at the very start of a short clip is ignored, so the speech starts ~0.3 s in (track.py does this).
 - One mixed track for several people works as well as one track per person. Keep it to ONE audio reference.
 - **Tell it what the recording is for.** A recording can be taken four ways: voice colour only, the words and delivery,
@@ -80,4 +84,6 @@ Then say plainly that lip-sync and accent need a human ear and ask the user to l
 | The face drifts from the reference | A bigger face in the reference, "keep her face exactly as in @Image1" in the beat too |
 | A grin or a closed mouth all along | A new reference with the mouth relaxed and slightly open |
 | Someone else's lips move | "Only <name> moves her lips", and the listener "mouth closed" in every beat |
+| Your voice laid back is a little behind or ahead | `restore.py --shift 0.2`, or `--on` with a lip window per phrase |
+| Extra words mouthed before the line | `restore.py --start <s>` to cut them, or render again (seen on Pika) |
 Change only what failed and render again; the model has no seed, so every run is a new take.
