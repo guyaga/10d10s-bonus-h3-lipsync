@@ -43,8 +43,9 @@ Ask the user: **record their own line, upload a recording, or generate one?**
   stability ~0.6 and at most one audio tag. Transcribe it and check the pauses at commas, colons and full stops.
   An optional, subtle `polish` (same skill) is fine; skip Voice Changer for Hebrew lip-sync (it softened a word in tests).
 - Length: ~2.5 words a second. A 6 s take holds one sentence. Up to 45 s, one speaker per beat.
-- Check the words before paying for video: `python $SKILL/scripts/check.py voice/line.wav --no-words` shows its length;
-  run it without `--no-words` to read back the transcript. Hebrew: ask the user to listen for stress.
+- **Voice check before paying for video** (the shared Sparta check): `node $SKILL/scripts/voicecheck/vc.mjs check --script voice/line.txt --audio voice/line.wav`
+  (add `--regen --regen-cmd "<TTS command with {text} {out}>"` or `--regen --voice <ElevenLabs id>` for a generated line). It is the same check in every Sparta skill that speaks (`scripts/voicecheck/`, details in `VOICE-CHECK.md` there; it runs the `ai-voice-audio` copy when that one is newer). It listens back (ElevenLabs Scribe v3, or Gemini with only `GEMINI_API_KEY`), shows a table `line | wrote | heard | problem | fix`, retakes only the failing lines (2 rounds at most), and saves the spelling that fixed a word to `~/.voice-check/pronunciation.json`, so it comes out right next time. Rows marked (listen) pass but need one listen (two readings, stress). Add a spelling by hand with `vc.mjs say "word=spelling"`; keep a flagged take the user listened to with `vc.mjs accept --audio <file>`. Not Hebrew: `--lang en` still catches wrong, missing and extra words. Cost: under $0.01 for a 45 s film.
+  Hebrew: still ask the user to listen for stress. `check.py voice/line.wav --no-words` shows its length.
 
 ## Step 2: The track
 ```
@@ -56,6 +57,9 @@ adds the room and quiet background noise, and pads to the full video length. **O
 starting at zero** is what keeps Hebrew lips in sync. If it prints OVERLAP or ENDS AFTER THE VIDEO, give more
 seconds or a shorter line. Pick `--seconds` = speech end + ~0.3 s, rounded up. It also writes `track_clean.wav`: the
 same voice at the same seconds with no room or noise, for Step 6b.
+Check the track itself too (it is what gets sent): `node $SKILL/scripts/voicecheck/vc.mjs check --script voice/line.txt --audio track.wav`.
+`gen_video.mjs` runs `vc.mjs gate` on every `--audio` and refuses to submit a track that did not pass (`--skip-voice-check`
+only when the user listened and keeps it).
 
 ## Step 3: The face
 - The user's photo (only with the pictured person's OK), or a picture from their image skills, or:

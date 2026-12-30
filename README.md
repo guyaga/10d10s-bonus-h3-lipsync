@@ -13,6 +13,7 @@
 - **Cost:** a 6 s draft at 480p is about $0.30 on fal ($0.05 a second); 720p is $0.10 a second and 1080p $0.20 a second. A generated face is a few cents. Every run shows the price first and waits for your yes.
 - **Time:** 2-5 minutes for a 6-10 s take; a 45 s take takes about 16 minutes.
 - **Works with:** happy-wan, ai-voice-audio, gemini-tts, cartesia-hebrew-tts, nano-banano-pro, ai-video-titles.
+- **Voice check:** before the voice track is sent to Happy Wan, the voice is heard back and compared with the script (the shared Sparta voice check): a table of written / heard / fix, retakes of only the failing lines, and fixes saved to your pronunciation list for next time. Uses your ElevenLabs key (Scribe) or your Gemini key, under $0.01 a film.
 - **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/10d10s-bonus-h3-lipsync ~/.claude/skills/h3-lipsync`
 
 ## What it makes

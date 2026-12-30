@@ -11,6 +11,7 @@
 //        --prompt "..." or --prompt-file p.txt   --duration 5   --res 480p|720p|1080p   --ratio 16:9|9:16|...   --no-sound
 //        --provider auto|fal|pika|higgsfield   (auto: the first route in provider_order you have set up)
 //        --yes     really submit (costs money)   --json  print the result as JSON
+//        a voice track must pass the voice check first (scripts/voicecheck/vc.mjs gate); --skip-voice-check overrides
 // Keys: fal = the genmedia CLI (genmedia setup) or FAL_KEY · Pika = PIKA_API_KEY · Higgsfield = the higgsfield CLI after `higgsfield auth login`.
 // A submitted job is saved next to --out as <name>.request.json; running the same command again resumes it and never pays twice.
 import fs from "node:fs"; import path from "node:path"; import { spawnSync } from "node:child_process"; import { fileURLToPath } from "node:url";
@@ -112,7 +113,15 @@ for (const p of routes) {
   console.log(`  ${p === provider ? ">" : " "} ${p.padEnd(11)} ${res.padEnd(6)} ${String(price).padEnd(14)} ${ready[p] ? "ready" : "not set up (node gen_video.mjs --doctor)"}`);
 }
 if (!provider || !ready[provider]) { console.error(`\nNo ready route${want !== "auto" ? ` for ${want}` : ""}. Run: node ${path.relative(process.cwd(), fileURLToPath(import.meta.url))} --doctor`); process.exit(2); }
+// A voice track is checked before any paid render: this exact file must have passed the shared voice check (or been accepted).
+let voiceOk = true;
+for (const f of audios.filter((x) => !/^https?:/.test(x))) {
+  const g = spawnSync(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), "voicecheck", "vc.mjs"), "gate", "--audio", f], { encoding: "utf8" });
+  console.log(`voice check ${path.basename(f)}: ${(g.stdout || g.stderr || "").trim()}`);
+  if (g.status !== 0) voiceOk = false;
+}
 if (!has("yes")) { console.log(`\nPrice check only. Add --yes to submit on ${provider}.`); process.exit(0); }
+if (!voiceOk && !has("skip-voice-check")) { console.error("\nStopped: the voice track has not passed the voice check (SKILL.md, Step 2). Add --skip-voice-check only if the user listened and wants it as it is."); process.exit(4); }
 
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 const reqFile = out.replace(/\.[^.\\/]+$/, "") + ".request.json";
