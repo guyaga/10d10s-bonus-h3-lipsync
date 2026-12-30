@@ -4,6 +4,17 @@
 
 ![cover](assets/cover.jpg)
 
+## At a glance
+
+- **What it makes:** a 2-45 second talking video (MP4) where a face you choose (your photo or a generated one) says a line you recorded or generated, lip-synced word by word.
+- **Good for:** making your photo say a Hebrew line from a voice memo; a short spokesperson or café-owner invite for social; a two-person exchange, one line each; fixing one wrong word later without a new render.
+- **Models and tools:** Happy Wan on fal, Pika or Higgsfield, ffmpeg. Optional: Nano Banana 3 and Gemini for generated faces and transcripts, ElevenLabs for word timings, the Codex CLI (GPT-6.3 Astra) for title-overlay code.
+- **What you need:** ffmpeg, Node.js 18+, Python 3.10+ (`pip install numpy` for word fixes), and one video provider. For fal, the CLI first: `irm https://genmedia.sh/install.ps1 | iex` (Windows) or `curl https://genmedia.sh/install -fsS | bash` (macOS/Linux), then `genmedia setup`; or set `FAL_KEY`. Other routes: `PIKA_API_KEY`, or the Higgsfield CLI. Optional `GEMINI_API_KEY` (free tier) and `ELEVENLABS_API_KEY`. `python scripts/doctor.py` says what is ready.
+- **Cost:** a 6 s draft at 480p is about $0.30 on fal ($0.05 a second); 720p is $0.10 a second and 1080p $0.20 a second. A generated face is a few cents. Every run shows the price first and waits for your yes.
+- **Time:** 2-5 minutes for a 6-10 s take; a 45 s take takes about 16 minutes.
+- **Works with:** happy-wan, ai-voice-audio, gemini-tts, cartesia-hebrew-tts, nano-banano-pro, ai-video-titles.
+- **Install:** Members: copy the install prompt from the skill's page at guyaga.club. Or by hand: `git clone https://github.com/guyaga/10d10s-bonus-h3-lipsync ~/.claude/skills/h3-lipsync`
+
 ## What it makes
 A 2-45 second talking video: one person (or two, taking turns) speaking a line you recorded or generated, in a face
 you choose, your photo or a generated one. The skill builds the voice track, writes the prompt, shows the price, runs a
@@ -48,3 +59,7 @@ without a recording) is the separate **happy-wan** skill. The older MiniMax H3 m
 
 Optional: if you have the Codex CLI and are logged in, Claude can hand title-overlay code to GPT-6.3 Astra and check it
 (`references/codex-route.md`). Everything works without it.
+
+---
+
+Made by Guy Aga for **Sparta by Guyaga**, the Hebrew-first AI club at https://guyaga.club. Members get the step-by-step video for this skill, the courses, hourly AI news and the community.

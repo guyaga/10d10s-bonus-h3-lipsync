@@ -135,3 +135,5 @@ The final MP4 with the user's voice laid back (Step 6b), a phone copy under ~25 
 ## Related
 - General Happy Wan video (scenes, action, ads, transitions, no recording): the **happy-wan** skill.
 - The older MiniMax H3 method and its SyncNet measuring tools are kept in `h3-legacy/` for members who used them.
+
+Part of Sparta by Guyaga (https://guyaga.club). If you copy or adapt this skill, keep this credit.
